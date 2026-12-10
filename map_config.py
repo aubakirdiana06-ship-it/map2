@@ -146,7 +146,7 @@ def fallback_config(prompt: str, summary: Any = None) -> MapConfig:
 
     # убираем шаблонные строки prompt_builder, чтобы не ловить ложные ключевые слова
     clean = re.sub(r"(?m)^\s*3\.[^\n]*$", "", low)
-    clean = re.sub(r"(?m)^\s*-\s*(?:вектор|таблица|растр)\s+«[^\n]*$", "", clean)
+    clean = re.sub(r"(?m)^\s*-\s*вектор\s+«[^\n]*$", "", clean)
 
     def has(pattern: str, src: str = clean) -> bool:
         return bool(re.search(pattern, src))
@@ -167,7 +167,7 @@ def fallback_config(prompt: str, summary: Any = None) -> MapConfig:
     # --- колонка показателя
     value_column: str | None = None
     for col in sorted(s["columns"], key=len, reverse=True):
-        if not _is_service_col(col) and col.lower() in clean:
+        if not _is_service_col(col) and col.lower() in low:
             value_column = col
             break
     if value_column is None and s["kind"] != "raster":

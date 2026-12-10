@@ -20,7 +20,6 @@ import geopandas as gpd  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
-from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.patches import Patch  # noqa: E402
 from matplotlib_scalebar.scalebar import ScaleBar  # noqa: E402
 from shapely.geometry import Point, box, shape  # noqa: E402
@@ -211,29 +210,17 @@ def _place_legend(ax, handles: list, title: str, cfg: MapConfig) -> None:
 # --------------------------------------------------------------------------
 # Векторные слои
 # --------------------------------------------------------------------------
-_SERVICE_RE = re.compile(
-    r"(?i)(^|_)(id|fid|oid|objectid|gid|index|ref|tile|mvt\w*)(_|$)|^(lat|lon|lng|x|y)$|^_"
-)
-_CAT_HINT_RE = re.compile(r"(?i)categor|type|status|class|kind|вид|тип|статус|категор")
-
-
 def _pick_value_column(gdf: gpd.GeoDataFrame, requested: str | None, warnings: list[str]) -> str | None:
-    """Выбор показателя: заданная колонка -> числовая -> категориальная (2..12 значений)."""
     geom = gdf.geometry.name
     if requested and requested in gdf.columns and requested != geom:
         return requested
-    cols = [c for c in gdf.columns if c != geom and not _SERVICE_RE.search(str(c))]
-    for c in cols:
-        s = gdf[c]
-        if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s) and s.nunique() > 1:
-            if requested:
-                warnings.append(f"Колонка «{requested}» не найдена — выбрана «{c}».")
+    if requested:
+        warnings.append(f"Колонка «{requested}» не найдена — выбрана автоматически.")
+    for c in gdf.columns:
+        if c == geom or re.search(r"(?i)^(id|fid|oid|objectid|gid)$|^(lat|lon|x|y)$", str(c)):
+            continue
+        if pd.api.types.is_numeric_dtype(gdf[c]) and not pd.api.types.is_bool_dtype(gdf[c]):
             return c
-    cats = [c for c in cols if not pd.api.types.is_numeric_dtype(gdf[c]) and 2 <= gdf[c].nunique() <= 12]
-    cats.sort(key=lambda c: (not _CAT_HINT_RE.search(str(c)), gdf[c].nunique()))
-    if cats:
-        warnings.append(f"Числового показателя нет — карта раскрашена по категориям «{cats[0]}».")
-        return cats[0]
     return None
 
 
@@ -306,7 +293,6 @@ def _build_vector(gdf: gpd.GeoDataFrame, cfg: MapConfig, warnings: list[str]):
     cmap, _ = _get_cmap(cfg.cmap, warnings)
     col = _pick_value_column(gdf, cfg.value_column, warnings)
     colors, handles = _style_vector(gdf, col, cfg, cmap, warnings)
-    colors = [to_rgba(c) for c in colors]
 
     gtypes = set(gdf.geom_type)
     all_poly = all("Polygon" in g for g in gtypes)
@@ -314,7 +300,7 @@ def _build_vector(gdf: gpd.GeoDataFrame, cfg: MapConfig, warnings: list[str]):
     if all_poly:
         kw: dict[str, Any] = dict(edgecolor="white", linewidth=0.5)
     elif all_pts:
-        kw = dict(markersize=28 if len(gdf) < 300 else 14 if len(gdf) < 3000 else 6, edgecolor="black", linewidth=0.3)
+        kw = dict(markersize=28, edgecolor="black", linewidth=0.3)
     else:
         kw = dict(linewidth=1.5)
 

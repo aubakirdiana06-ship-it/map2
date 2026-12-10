@@ -39,8 +39,7 @@ def save_uploads(files) -> dict[str, Path]:
     saved = {}
     for f in files or []:
         p = folder / f.name
-        if not p.exists() or p.stat().st_size != f.size:
-            p.write_bytes(f.getbuffer())
+        p.write_bytes(f.getbuffer())
         saved[f.name] = p
     return saved
 
