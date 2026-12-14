@@ -1,9 +1,12 @@
-streamlit
+streamlit>=1.40
 geopandas
 shapely
+pyproj
 rasterio
 matplotlib
 matplotlib-scalebar
+pandas
+pillow
 pypdf
 python-docx
 google-genai
